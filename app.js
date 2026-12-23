@@ -192,18 +192,32 @@ function pointsDe(exo) {
   const max = (a, c) => Math.max(...a.map(h => nb(h[c]))), a = l.some(x => max(x, 'tours')) ? ['tours', 'Tours complets', ''] : l.some(x => max(x, 'duree_s')) ? ['duree_s', 'Durée la plus longue', ' s'] : l.some(x => max(x, 'charge_kg')) ? ['charge_kg', 'Charge maximale', ' kg'] : ['reps', 'Répétitions, meilleure série', ''];
   return { titre: a[1], unite: a[2], pts: l.map(x => ({ date: x[0].date, v: max(x, a[0]), series: x })) };
 }
+function blocForme() {
+  const f = calculerForme();
+  if (!f) return '<h2>Forme générale</h2><p class="consigne">Ton score apparaîtra après deux séances.</p>';
+  const d = f.points.at(-1), avant = f.points.at(-31), n = Math.round((d.niveau - 1) * 100), e = avant && d.v - avant.v;
+  return `<h2>Forme générale</h2><div class="forme"><b>${d.v}</b><p>${avant ? (e ? `${e > 0 ? '+' : '−'}${Math.abs(e)} point${Math.abs(e) > 1 ? 's' : ''} en 30 jours` : 'Stable sur 30 jours') : 'Première mesure'}${f.seances < 6 ? '<small>Provisoire : encore peu de séances</small>' : ''}</p></div>
+  <div id="courbeForme" class="courbe"></div>
+  <dl><div><dt>Niveau</dt><dd>${n ? `${n > 0 ? '+' : '−'}${Math.abs(n)} % depuis tes débuts` : 'Comme à tes débuts'}</dd></div><div><dt>Régularité</dt><dd>${f.recentes} séance${f.recentes > 1 ? 's' : ''} sur ${f.prevues} en 4 semaines</dd></div></dl>
+  <details><summary>Comment c’est calculé</summary><p>100 correspond à ton niveau de départ en tenant ton rythme de séances. Le niveau compare tes meilleures séries des 6 dernières semaines à tes premières, en tenant compte de la charge, des répétitions et du ressenti. La régularité compte pour 30 % : le score baisse quand tu t’arrêtes. Tes courses ne sont pas prises en compte. C’est un repère d’entraînement, pas une mesure médicale.</p></details>`;
+}
 function vueProgres() {
   const noms = [...new Set(Object.values(S.hist).map(h => h.exercice))].sort((a, b) => a.localeCompare(b, 'fr'));
   if (!noms.includes(exoChoisi)) exoChoisi = noms[0] || '';
   if (!noms.length) return '<section class="page"><h1>Progrès</h1><p>Ta courbe apparaîtra ici après ta première séance.</p></section>';
   const p = pointsDe(exoChoisi);
-  return `<section class="page"><h1>Progrès</h1><label class="choix">Exercice<select id="exo">${noms.map(n => `<option${n === exoChoisi ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
-  <h2>${p.titre}</h2><div id="courbe"></div>
+  return `<section class="page"><h1>Progrès</h1>${blocForme()}
+  <h2>Par exercice</h2><label class="choix">Exercice<select id="exo">${noms.map(n => `<option${n === exoChoisi ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
+  <h3>${p.titre}</h3><div id="courbe" class="courbe"></div>
   <table><thead><tr><th>Date</th><th>Séries</th><th>Ressenti</th></tr></thead><tbody>${[...p.pts].reverse().map(x => `<tr><td>${jour(x.date)}</td><td>${x.series.map(h => h.tours !== '' ? `${esc(h.tours)} tours${h.reps ? ` + ${esc(h.reps)}` : ''}` : h.duree_s !== '' ? `${esc(h.duree_s)} s` : `${nb(h.charge_kg) ? fr(h.charge_kg) + ' kg' : ''}${h.reps !== '' ? (nb(h.charge_kg) ? ' × ' : '') + esc(h.reps) : ''}`).join('<br>')}${x.series.map(h => h.note).filter(Boolean).map(n => `<small>${esc(n)}</small>`).join('')}</td><td>${esc(x.series[0].ressenti || '–')}</td></tr>`).join('')}</tbody></table></section>`;
 }
-function dessinerCourbe() {
-  const z = $('#courbe'); if (!z) return;
-  const { pts, unite, titre } = pointsDe(exoChoisi), L = z.clientWidth, H = 220, g = 40, d = 56, h = 24, b = 28;
+function dessinerCourbes() {
+  const p = $('#courbe'); if (!p) return;
+  const e = pointsDe(exoChoisi); tracer(p, e.pts, e.unite, `${e.titre}, ${exoChoisi}`, true);
+  const f = $('#courbeForme'); if (f) tracer(f, calculerForme().points, '', 'Forme générale', false);
+}
+function tracer(z, pts, unite, titre, marques) {
+  const L = z.clientWidth, H = 220, g = 40, d = 56, h = 24, b = 28;
   const vs = pts.map(p => p.v), t0 = pts.map(p => Date.parse(p.date));
   let mi = Math.min(...vs), ma = Math.max(...vs);
   const p10 = 10 ** Math.floor(Math.log10(Math.max(ma - mi, ma * .2, 1))), q = [1, 2, 5, 10].map(k => k * p10 / 2).find(k => (ma - mi || 1) / k <= 4) || p10;
@@ -211,16 +225,16 @@ function dessinerCourbe() {
   const e = t0.at(-1) - t0[0], X = i => pts.length < 2 ? (g + L - d) / 2 : g + (e ? (t0[i] - t0[0]) / e : i / (pts.length - 1)) * (L - g - d), Y = v => H - b - (v - mi) / (ma - mi) * (H - b - h);
   let s = '';
   for (let v = mi; v <= ma + 1e-9; v += q) s += `<path class="grille" d="M${g} ${Y(v)}H${L - d}"/><text x="${g - 8}" y="${Y(v) + 4}" text-anchor="end">${fr(v)}</text>`;
-  s += `<path class="ligne" d="M${pts.map((p, i) => `${X(i)} ${Y(p.v)}`).join('L')}"/>` + pts.map((p, i) => `<circle cx="${X(i)}" cy="${Y(p.v)}" r="5"/>`).join('');
+  s += `<path class="ligne" d="M${pts.map((p, i) => `${X(i)} ${Y(p.v)}`).join('L')}"/>` + pts.map((p, i) => !marques && i < pts.length - 1 ? '' : `<circle cx="${X(i)}" cy="${Y(p.v)}" r="5"/>`).join('');
   s += `<text class="fin" x="${X(pts.length - 1) + 9}" y="${Y(vs.at(-1)) + 5}">${fr(vs.at(-1))}${unite}</text>`;
   s += `<text x="${X(0)}" y="${H - 6}" text-anchor="${pts.length < 2 ? 'middle' : 'start'}">${jour(pts[0].date)}</text>` + (pts.length > 1 ? `<text x="${X(pts.length - 1)}" y="${H - 6}" text-anchor="end">${jour(pts.at(-1).date)}</text>` : '');
-  z.innerHTML = `<svg width="${L}" height="${H}" role="img" aria-label="${esc(titre)}, ${esc(exoChoisi)} : ${pts.map(p => `${jour(p.date)} ${fr(p.v)}${unite}`).join(', ')}">${s}<path id="mire" class="mire"/></svg><p id="bulle" hidden></p>`;
+  z.innerHTML = `<svg width="${L}" height="${H}" role="img" aria-label="${esc(titre)} : ${(marques ? pts : [pts[0], pts.at(-1)]).map(p => `${jour(p.date)} ${fr(p.v)}${unite}`).join(', ')}">${s}<path class="mire"/></svg><p class="bulle" hidden></p>`;
   const viser = ev => {
-    const x = ev.clientX - z.getBoundingClientRect().left, i = pts.reduce((m, _, k) => Math.abs(X(k) - x) < Math.abs(X(m) - x) ? k : m, 0), u = $('#bulle');
-    $('#mire').setAttribute('d', `M${X(i)} ${h - 10}V${H - b}`); u.hidden = false; u.innerHTML = `<b>${fr(vs[i])}${unite}</b> ${jour(pts[i].date)}`;
+    const x = ev.clientX - z.getBoundingClientRect().left, i = pts.reduce((m, _, k) => Math.abs(X(k) - x) < Math.abs(X(m) - x) ? k : m, 0), u = z.querySelector('.bulle');
+    z.querySelector('.mire').setAttribute('d', `M${X(i)} ${h - 10}V${H - b}`); u.hidden = false; u.innerHTML = `<b>${fr(vs[i])}${unite}</b> ${jour(pts[i].date)}`;
     u.style.left = Math.min(Math.max(X(i), 50), L - 60) + 'px';
   };
-  z.onpointerdown = z.onpointermove = viser; z.onpointerleave = () => { $('#bulle').hidden = true; $('#mire').removeAttribute('d'); };
+  z.onpointerdown = z.onpointermove = viser; z.onpointerleave = () => { z.querySelector('.bulle').hidden = true; z.querySelector('.mire').removeAttribute('d'); };
 }
 
 /* ---------- Réglages ---------- */
@@ -232,6 +246,7 @@ function vueReglages() {
   ${!Synchro.configure() ? `<p class="consigne">${window.DEMO ? 'La synchronisation n’est pas active dans cette version d’essai.' : 'La connexion Google reste à configurer. Tes séances sont gardées sur ce téléphone.'}</p>`
     : lie ? `<button class="fort" data-a="google">Synchroniser maintenant</button>${S.google.sheet ? `<a class="doux" target="_blank" rel="noopener" href="https://docs.google.com/spreadsheets/d/${encodeURIComponent(S.google.sheet)}">Ouvrir mon Google Sheet</a>` : ''}<button class="doux" data-a="delier">Déconnecter ce téléphone</button>`
     : '<p class="consigne">L’appli crée un classeur « Muscu » dans ton Drive et ne voit aucun autre fichier.</p><button class="fort" data-a="google">Se connecter à Google</button>'}
+  <h2>Objectif</h2><label class="choix">Séances de musculation par semaine<select id="objectif">${[1, 2, 3, 4, 5, 6].map(n => `<option${n === (S.prefs.seances || 2) ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
   <h2>Chrono</h2><label class="case"><input type="checkbox" id="son" ${S.prefs.son ? 'checked' : ''}>Bip à la fin du chrono</label>
   ${installer ? '<h2>Installation</h2><button class="fort" data-a="installer">Installer l’appli</button>' : ''}</section>`;
 }
@@ -243,7 +258,7 @@ function dessiner(haut) {
   $('#vue').innerHTML = { accueil: vueAccueil, seance: vueSeance, progres: vueProgres, reglages: vueReglages }[r]();
   $('#nav').hidden = r === 'seance';
   document.querySelectorAll('#nav a').forEach(a => a.toggleAttribute('aria-current', a.hash === '#' + r));
-  if (r === 'progres') dessinerCourbe();
+  if (r === 'progres') dessinerCourbes();
   scrollTo(0, haut ? 0 : y);
 }
 // Après une synchro, ne redessine pas un écran où l'on est peut-être en train d'écrire.
@@ -297,12 +312,13 @@ document.addEventListener('input', ev => {
   const t = ev.target, e = etapeActive();
   if (t.dataset.c && e) { const [o, k] = acces(e, t.dataset.c); o[k] = Math.max(0, nb(t.value)); enregistrer(); }
   if (t.id === 'note' && e) { e.note = t.value; enregistrer(); }
+  if (t.id === 'objectif') { S.prefs.seances = +t.value; sauver(); }
   if (t.id === 'son') { S.prefs.son = t.checked; sauver(); }
   if (t.id === 'exo') { exoChoisi = t.value; dessiner(); }
 });
 document.addEventListener('focusin', ev => { if (ev.target.dataset?.c && ev.target.select) ev.target.select(); });
 addEventListener('hashchange', () => dessiner(true));
-addEventListener('resize', dessinerCourbe);
+addEventListener('resize', dessinerCourbes);
 document.addEventListener('visibilitychange', garderEcran);
 addEventListener('beforeinstallprompt', ev => { ev.preventDefault(); installer = ev; if (route() === 'reglages') dessiner(); });
 

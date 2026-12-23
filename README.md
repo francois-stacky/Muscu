@@ -6,6 +6,7 @@ Carnet de musculation pour téléphone : une appli web installable, sans serveur
 
 - `index.html`, `style.css`, `app.js` : écrans, chrono, courbe
 - `donnees.js` : état local, écrit à chaque saisie
+- `forme.js` : indicateur de forme générale
 - `synchro.js` : connexion Google et échanges avec le Sheet
 - `programmes.js` : programmes de départ, colonnes et mode d'emploi du Sheet
 - `sw.js` : fonctionnement hors ligne. **Changer `VERSION` à chaque publication.**
@@ -23,6 +24,8 @@ Côté [Google Cloud](https://console.cloud.google.com/), une seule fois pour to
 4. Copier l'identifiant dans `config.js`.
 
 ## Tests
+
+`node tests/forme.test.js` : calcul de la forme.
 
 `node tests/synchro.test.js` (Playwright) : synchronisation contre un faux Google, hors ligne, second téléphone.
 
