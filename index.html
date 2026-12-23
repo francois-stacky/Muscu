@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Muscu</title>
+<meta name="claude:search" content="Carnet de musculation pour téléphone. On choisit un programme, on saisit charge et répétitions série par série, avec chrono de repos, ressenti et courbe de progression. Écran bleu cobalt avec une barre chargée de disques. Appli de suivi d'entraînement, journal de séance, workout tracker.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b45c9">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icone.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="vue"></main>
+<div id="chrono" hidden></div>
+<nav id="nav">
+  <a href="#accueil">Séance</a><a href="#progres">Progrès</a><a href="#reglages">Réglages</a>
+</nav>
+<div id="annonce" role="status" aria-live="polite"></div>
+<script src="config.js"></script>
+<script src="programmes.js"></script>
+<!--demo-->
+<script src="donnees.js"></script>
+<script src="synchro.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

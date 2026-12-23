@@ -1,0 +1,2 @@
+{"name":"Muscu","short_name":"Muscu","description":"Programme et suivi de musculation","lang":"fr","id":"./","start_url":"./","scope":"./","display":"standalone","orientation":"portrait","background_color":"#0b45c9","theme_color":"#0b45c9",
+"icons":[{"src":"icons/icone-192.png","sizes":"192x192","type":"image/png"},{"src":"icons/icone-512.png","sizes":"512x512","type":"image/png"},{"src":"icons/icone-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]}
