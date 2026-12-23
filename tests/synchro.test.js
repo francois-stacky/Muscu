@@ -19,7 +19,7 @@ async function faux(route) {
   if (u.includes('/files/F')) return rep({ trashed: false });
   if (u.includes('?fields=sheets')) return rep({ sheets: Object.keys(onglets).map((title, i) => ({ properties: { title, sheetId: i } })) });
   if (u.includes('/values:batchGet')) return rep({ valueRanges: ['Programmes', 'Suggestions', 'Historique'].map(t => ({ values: lignes(t) })) });
-  if (u.includes('/values:batchUpdate')) { for (const d of c.data) onglets.Historique[+d.range.match(/A(\d+)/)[1] - 1] = d.values[0]; return rep({}); }
+  if (u.includes('/values:batchUpdate')) { for (const d of c.data) if (d.range.startsWith('Forme!')) onglets.Forme = d.values; else onglets.Historique[+d.range.match(/A(\d+)/)[1] - 1] = d.values[0]; return rep({}); }
   if (u.includes(':append')) { onglets.Historique.push(...c.values); if (perdreReponse) { perdreReponse = false; return route.abort(); } return rep({}); }
   if (u.includes(':batchUpdate')) {
     const ids = {};
@@ -49,7 +49,7 @@ const GIS = `window.google={accounts:{oauth2:{hasGrantedAllScopes:()=>true,initT
   await p.evaluate(() => { creerSeance('Salle'); S.seance.i = 1; sauver(); location.hash = 'seance'; });
   await p.click('[data-a=fait]'); await p.click('[data-a=fait]');
   await p.evaluate(() => Synchro.connecter()); await calme(p);
-  assert.deepEqual(Object.keys(onglets).sort(), ['Historique', 'Lisez-moi', 'Programmes', 'Suggestions']);
+  assert.deepEqual(Object.keys(onglets).sort(), ['Forme', 'Historique', 'Lisez-moi', 'Programmes', 'Suggestions']);
   assert.equal(onglets.Programmes.length, 13); assert.equal(hist().length, 2);
 
   await p.click('[data-a=choisir][data-v="0"]'); await p.click('.pas button:last-child'); await p.click('[data-a=choisir][data-v="1"]'); await p.click('[data-a=annulerSerie]');
@@ -66,11 +66,16 @@ const GIS = `window.google={accounts:{oauth2:{hasGrantedAllScopes:()=>true,initT
   await p.evaluate(() => Synchro.lancer()); await calme(p);
   assert.equal(hist().length, 3); assert.equal(new Set(hist().map(l => l[0])).size, 3);
 
+  onglets.Historique.push(['vieux', 'vieux', '2026-01-05', '', 'Salle', 'Rowing ou tirage horizontal', 1, 35, 10, '', '', '', '']);
+  await p.evaluate(() => Synchro.lancer()); await calme(p);
+  const { v, j } = await p.evaluate(() => ({ v: calculerForme().points.at(-1).v, j: +dateLocale(new Date()).replaceAll('-', '') }));
+  assert.equal(onglets.Forme.length, 182); assert.equal(onglets.Forme.find(l => l[0] === j)[1], v, 'le widget lit le même score que l’appli');
+
   onglets.Suggestions.push(['Salle', 'Squat avant ou gobelet', 'augmenter', 25, 'Bien', '2026-12-24']);
   onglets.Programmes.push(['Hôtel', 1, 'Pompes', 'series', 'Pompes', 'reps', 3, 10, 15, '', 60, '', '']);
   const { p: p2 } = await telephone();
   await p2.evaluate(() => Synchro.connecter()); await calme(p2);
-  assert.equal(await p2.evaluate(() => Object.keys(S.hist).length), 3, 'historique retrouvé sur un autre téléphone');
+  assert.equal(await p2.evaluate(() => Object.keys(S.hist).length), 4, 'historique retrouvé sur un autre téléphone');
   assert(await p2.locator('text=Hôtel').count());
   await p2.click('[data-a=demarrer][data-v=Salle]'); await p2.click('.fil button:nth-child(2)');
   assert.equal(await p2.inputValue('.pas input'), '25');

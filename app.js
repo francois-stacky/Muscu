@@ -198,7 +198,7 @@ function blocForme() {
   const d = f.points.at(-1), avant = f.points.at(-31), n = Math.round((d.niveau - 1) * 100), e = avant && d.v - avant.v;
   return `<h2>Forme générale</h2><div class="forme"><b>${d.v}</b><p>${avant ? (e ? `${e > 0 ? '+' : '−'}${Math.abs(e)} point${Math.abs(e) > 1 ? 's' : ''} en 30 jours` : 'Stable sur 30 jours') : 'Première mesure'}${f.seances < 6 ? '<small>Provisoire : encore peu de séances</small>' : ''}</p></div>
   <div id="courbeForme" class="courbe"></div>
-  <dl><div><dt>Niveau</dt><dd>${n ? `${n > 0 ? '+' : '−'}${Math.abs(n)} % depuis tes débuts` : 'Comme à tes débuts'}</dd></div><div><dt>Régularité</dt><dd>${f.recentes} séance${f.recentes > 1 ? 's' : ''} sur ${f.prevues} en 4 semaines</dd></div></dl>
+  <dl><div><dt>Niveau</dt><dd>${n ? `${n > 0 ? '+' : '−'}${Math.abs(n)} % depuis tes débuts` : 'Comme à tes débuts'}</dd></div><div><dt>Régularité</dt><dd>${d.recentes} séance${d.recentes > 1 ? 's' : ''} sur ${f.prevues} en 4 semaines</dd></div></dl>
   <details><summary>Comment c’est calculé</summary><p>100 correspond à ton niveau de départ en tenant ton rythme de séances. Le niveau compare tes meilleures séries des 6 dernières semaines à tes premières, en tenant compte de la charge, des répétitions et du ressenti. La régularité compte pour 30 % : le score baisse quand tu t’arrêtes. Tes courses ne sont pas prises en compte. C’est un repère d’entraînement, pas une mesure médicale.</p></details>`;
 }
 function vueProgres() {

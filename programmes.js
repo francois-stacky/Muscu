@@ -30,5 +30,6 @@ const LISEZ_MOI = [
   ['SUGGESTIONS : une ligne par exercice. action = augmenter, garder ou baisser ; charge_kg = charge conseillée ; date au format AAAA-MM-JJ. « programme » vide = tous.'],
   ['Règle : si toutes les séries atteignent cible_max avec un ressenti de 7 ou moins, augmenter d’un pas_kg. Si une série passe sous cible_min, ou si le ressenti est de 9 ou 10, garder ou baisser.'],
   ['HISTORIQUE : une ligne par série, écrite par l’appli. Pour un AMRAP : « tours » = tours complets, « reps » = répétitions du tour en cours. Ne modifie jamais « id ».'],
+  ['FORME : score de forme générale, écrit par l’appli pour le widget (jour au format AAAAMMJJ, 90 jours à venir calculés sans nouvelle séance). Ne pas modifier.'],
   ['Une charge de 0 veut dire poids du corps. Le ressenti va de 1 (facile) à 10 (à bout) et vaut pour tout l’exercice.']
 ];

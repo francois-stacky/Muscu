@@ -52,7 +52,7 @@ const Synchro = (() => {
     if (S.google.sheet) {
       try { if (!(await api(`${DRIVE}/files/${S.google.sheet}?fields=trashed`)).trashed) return; }
       catch (e) { if (e.status !== 404) throw e; }
-      S.google.sheet = '';
+      S.google.sheet = ''; S.google.forme = '';
     }
     if (!S.google.email) S.google.email = (await api(`${DRIVE}/about?fields=user(emailAddress)`)).user.emailAddress;
     const q = encodeURIComponent("appProperties has { key='appli' and value='muscu' } and trashed=false");
@@ -69,11 +69,11 @@ const Synchro = (() => {
     const contenus = {
       Programmes: [COL_PROGRAMMES, ...S.programmes.map(l => COL_PROGRAMMES.map(c => l[c]))],
       Suggestions: [COL_SUGGESTIONS, ...S.suggestions.map(l => COL_SUGGESTIONS.map(c => l[c]))],
-      Historique: [COL_HISTORIQUE], 'Lisez-moi': LISEZ_MOI
+      Historique: [COL_HISTORIQUE], Forme: [COL_FORME], 'Lisez-moi': LISEZ_MOI
     };
     const manquants = Object.keys(contenus).filter(t => !presents.some(p => p.title === t));
     if (!manquants.length) return;
-    const neuf = manquants.length === 4;
+    const neuf = manquants.length === Object.keys(contenus).length;
     // Les valeurs partent dans la même requête que les onglets : tout est créé, ou rien.
     const cellule = v => v === '' || v == null ? {} : { userEnteredValue: typeof v === 'number' ? { numberValue: v } : { stringValue: String(v) } };
     const requests = manquants.flatMap((title, i) => {
@@ -138,6 +138,12 @@ const Synchro = (() => {
     const garder = id => S.sales[id] || envoyees[id] || S.hist[id].seance === S.seance?.id;
     for (const id in S.hist) if (!garder(id) && !distant[id]) delete S.hist[id];
     for (const id in distant) if (!S.suppr[id] && !retirees.includes(id) && !(S.hist[id] && garder(id))) S.hist[id] = distant[id];
+
+    const forme = tableForme(), empreinte = JSON.stringify(forme);
+    if (S.google.forme !== empreinte) {
+      await api(`${base}:batchUpdate`, { valueInputOption: 'RAW', data: [{ range: `Forme!A1:F${forme.length}`, values: forme }] });
+      S.google.forme = empreinte;
+    }
     S.google.derniere = Date.now();
   }
 
