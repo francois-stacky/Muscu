@@ -66,10 +66,11 @@ const Synchro = (() => {
   async function preparerOnglets() {
     const base = `${SHEETS}/${S.google.sheet}`;
     const presents = (await api(`${base}?fields=sheets.properties(sheetId,title)`)).sheets.map(s => s.properties);
+    // L'ordre fixe le numéro interne de chaque onglet : ajouter les nouveaux à la fin.
     const contenus = {
       Programmes: [COL_PROGRAMMES, ...S.programmes.map(l => COL_PROGRAMMES.map(c => l[c]))],
       Suggestions: [COL_SUGGESTIONS, ...S.suggestions.map(l => COL_SUGGESTIONS.map(c => l[c]))],
-      Historique: [COL_HISTORIQUE], Forme: [COL_FORME], 'Lisez-moi': LISEZ_MOI
+      Historique: [COL_HISTORIQUE], 'Lisez-moi': LISEZ_MOI, Forme: [COL_FORME]
     };
     const manquants = Object.keys(contenus).filter(t => !presents.some(p => p.title === t));
     if (!manquants.length) return;

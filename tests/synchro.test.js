@@ -8,7 +8,7 @@ http.createServer((q, r) => {
   fs.readFile(f, (e, b) => { if (e) { r.writeHead(404); return r.end(); } r.setHeader('content-type', types[path.extname(f)] || 'application/octet-stream'); r.end(f.endsWith('config.js') ? "const CONFIG={clientId:'test'};" : b); });
 }).listen(8102);
 
-const onglets = {}; let fichiers = [], perdreReponse = false;
+const onglets = {}, numeros = {}; let fichiers = [], perdreReponse = false;
 const lignes = t => onglets[t].map(l => { const m = [...l]; while (m.length && m.at(-1) === '') m.pop(); return m; });
 async function faux(route) {
   const q = route.request(), u = decodeURIComponent(q.url()), c = q.postDataJSON?.() || {}, rep = o => route.fulfill({ json: o, headers: { 'access-control-allow-origin': '*' } });
@@ -17,14 +17,14 @@ async function faux(route) {
   if (u.includes('/files?q=')) return rep({ files: fichiers });
   if (u.includes('/files?')) { fichiers = [{ id: 'F' }]; onglets['Feuille 1'] = []; return rep({ id: 'F' }); }
   if (u.includes('/files/F')) return rep({ trashed: false });
-  if (u.includes('?fields=sheets')) return rep({ sheets: Object.keys(onglets).map((title, i) => ({ properties: { title, sheetId: i } })) });
+  if (u.includes('?fields=sheets')) return rep({ sheets: Object.keys(onglets).map((title, i) => ({ properties: { title, sheetId: numeros[title] ?? i } })) });
   if (u.includes('/values:batchGet')) return rep({ valueRanges: ['Programmes', 'Suggestions', 'Historique'].map(t => ({ values: lignes(t) })) });
   if (u.includes('/values:batchUpdate')) { for (const d of c.data) if (d.range.startsWith('Forme!')) onglets.Forme = d.values; else onglets.Historique[+d.range.match(/A(\d+)/)[1] - 1] = d.values[0]; return rep({}); }
   if (u.includes(':append')) { onglets.Historique.push(...c.values); if (perdreReponse) { perdreReponse = false; return route.abort(); } return rep({}); }
   if (u.includes(':batchUpdate')) {
     const ids = {};
     for (const r of c.requests) {
-      if (r.addSheet) { ids[r.addSheet.properties.sheetId] = r.addSheet.properties.title; }
+      if (r.addSheet) { const { sheetId, title } = r.addSheet.properties; assert(!Object.entries(numeros).some(([t, n]) => onglets[t] && n === sheetId), 'numéro d’onglet déjà pris'); numeros[title] = sheetId; ids[r.addSheet.properties.sheetId] = r.addSheet.properties.title; }
       if (r.updateCells) onglets[ids[r.updateCells.start.sheetId]] = r.updateCells.rows.map(l => l.values.map(v => v.userEnteredValue?.numberValue ?? v.userEnteredValue?.stringValue ?? ''));
       if (r.deleteSheet) delete onglets['Feuille 1'];
     }
@@ -66,6 +66,8 @@ const GIS = `window.google={accounts:{oauth2:{hasGrantedAllScopes:()=>true,initT
   await p.evaluate(() => Synchro.lancer()); await calme(p);
   assert.equal(hist().length, 3); assert.equal(new Set(hist().map(l => l[0])).size, 3);
 
+  // Classeur créé par une version sans onglet Forme : il est ajouté sans toucher aux autres.
+  delete onglets.Forme; await p.evaluate(() => { S.google.forme = ''; });
   onglets.Historique.push(['vieux', 'vieux', '2026-01-05', '', 'Salle', 'Rowing ou tirage horizontal', 1, 35, 10, '', '', '', '']);
   await p.evaluate(() => Synchro.lancer()); await calme(p);
   const { v, j } = await p.evaluate(() => ({ v: calculerForme().points.at(-1).v, j: +dateLocale(new Date()).replaceAll('-', '') }));
